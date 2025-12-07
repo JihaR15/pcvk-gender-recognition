@@ -9,7 +9,7 @@ import 'package:http/http.dart' as http;
 // 1. KONFIGURASI GLOBAL
 // ==========================================================
 // GANTI LINK INI SETIAP KALI RESTART COLAB / NGROK
-const String API_URL = "Link Ngrok";
+const String API_URL = "https://jihar15-face-recognition-api.hf.space";
 
 List<CameraDescription>? cameras;
 
@@ -47,29 +47,58 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.face_retouching_natural, size: 100, color: Colors.blueAccent),
+            Icon(
+              Icons.face_retouching_natural,
+              size: 100,
+              color: Colors.blueAccent,
+            ),
             SizedBox(height: 20),
-            Text("Sistem Pengenalan Wajah", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            Text(
+              "Sistem Pengenalan Wajah",
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
             SizedBox(height: 50),
-            
-            _buildMenuButton(context, "CEK WAJAH (Prediksi)", Icons.camera_alt, Colors.blue, PredictionScreen()),
+
+            _buildMenuButton(
+              context,
+              "CEK WAJAH (Prediksi)",
+              Icons.camera_alt,
+              Colors.blue,
+              PredictionScreen(),
+            ),
             SizedBox(height: 20),
-            _buildMenuButton(context, "DAFTAR BARU (Rekam)", Icons.person_add, Colors.orange, RegistrationScreen()),
+            _buildMenuButton(
+              context,
+              "DAFTAR BARU (Rekam)",
+              Icons.person_add,
+              Colors.orange,
+              RegistrationScreen(),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildMenuButton(BuildContext context, String text, IconData icon, Color color, Widget page) {
+  Widget _buildMenuButton(
+    BuildContext context,
+    String text,
+    IconData icon,
+    Color color,
+    Widget page,
+  ) {
     return SizedBox(
       width: 250,
       height: 60,
       child: ElevatedButton.icon(
         icon: Icon(icon, size: 28),
         label: Text(text, style: TextStyle(fontSize: 16)),
-        style: ElevatedButton.styleFrom(backgroundColor: color, foregroundColor: Colors.white),
-        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: color,
+          foregroundColor: Colors.white,
+        ),
+        onPressed: () =>
+            Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
       ),
     );
   }
@@ -88,7 +117,7 @@ class _PredictionScreenState extends State<PredictionScreen> {
   bool isBusy = false;
   String resultText = "Arahkan wajah & tekan tombol Scan";
   Color resultColor = Colors.black;
-  
+
   // LOGIKA SWITCH CAMERA
   int selectedCameraIndex = 1; // Default 1 biasanya depan (0 belakang)
 
@@ -98,14 +127,16 @@ class _PredictionScreenState extends State<PredictionScreen> {
     // Cek dulu, kalau kamera cuma 1, paksa index 0
     if (cameras != null && cameras!.isNotEmpty) {
       // Coba cari kamera depan dulu sebagai default
-      int frontIndex = cameras!.indexWhere((c) => c.lensDirection == CameraLensDirection.front);
+      int frontIndex = cameras!.indexWhere(
+        (c) => c.lensDirection == CameraLensDirection.front,
+      );
       selectedCameraIndex = frontIndex != -1 ? frontIndex : 0;
       initCamera();
     }
   }
 
   // --- FUNGSI GANTI KAMERA YANG LEBIH AMAN (FIX CRASH) ---
-  
+
   Future<void> initCamera() async {
     // 1. Cek apakah ada kamera
     if (cameras == null || cameras!.isEmpty) return;
@@ -118,26 +149,28 @@ class _PredictionScreenState extends State<PredictionScreen> {
       // Set ke null dulu biar UI loading (mencegah akses ke kamera mati)
       var oldController = controller;
       setState(() {
-        controller = null; 
+        controller = null;
       });
-      
+
       // Tunggu sampai benar-benar mati
-      await oldController?.dispose(); 
+      await oldController?.dispose();
     }
 
     // 4. SIAPKAN CONTROLLER BARU
     // enableAudio: false penting agar tidak crash rebutan mic dengan fitur lain
     var newController = CameraController(
-      description, 
-      ResolutionPreset.medium,
-      enableAudio: false, 
-      imageFormatGroup: Platform.isAndroid ? ImageFormatGroup.jpeg : ImageFormatGroup.bgra8888,
+      description,
+      ResolutionPreset.low,
+      enableAudio: false,
+      imageFormatGroup: Platform.isAndroid
+          ? ImageFormatGroup.jpeg
+          : ImageFormatGroup.bgra8888,
     );
 
     try {
       // 5. NYALAKAN KAMERA BARU
       await newController.initialize();
-      
+
       // 6. UPDATE UI JIKA SUDAH SIAP
       if (mounted) {
         setState(() {
@@ -157,7 +190,7 @@ class _PredictionScreenState extends State<PredictionScreen> {
     setState(() {
       selectedCameraIndex = (selectedCameraIndex + 1) % cameras!.length;
     });
-    
+
     // Init Ulang
     initCamera();
   }
@@ -172,12 +205,18 @@ class _PredictionScreenState extends State<PredictionScreen> {
     if (controller == null || !controller!.value.isInitialized) return;
     if (isBusy) return;
 
-    setState(() { isBusy = true; resultText = "Mengirim ke server..."; });
+    setState(() {
+      isBusy = true;
+      resultText = "Mengirim ke server...";
+    });
 
     try {
       XFile file = await controller!.takePicture();
 
-      var request = http.MultipartRequest('POST', Uri.parse("$API_URL/predict"));
+      var request = http.MultipartRequest(
+        'POST',
+        Uri.parse("$API_URL/predict"),
+      );
       request.files.add(await http.MultipartFile.fromPath('file', file.path));
 
       var response = await request.send();
@@ -189,25 +228,31 @@ class _PredictionScreenState extends State<PredictionScreen> {
           String name = json['name'];
           String gender = json['gender'];
           double conf = json['confidence'];
-          
-          resultText = "Halo, ${name.toUpperCase()}!\nGender: $gender\nAkurasi: ${conf.toStringAsFixed(1)}%";
+
+          resultText =
+              "Halo, ${name.toUpperCase()}!\nGender: $gender\nAkurasi: ${conf.toStringAsFixed(1)}%";
           resultColor = conf > 70 ? Colors.green : Colors.red;
         } else {
           resultText = "Gagal: ${json['message']}";
           resultColor = Colors.red;
         }
       });
-
     } catch (e) {
-      setState(() { resultText = "Error Koneksi: $e"; resultColor = Colors.red; });
+      setState(() {
+        resultText = "Error Koneksi: $e";
+        resultColor = Colors.red;
+      });
     } finally {
-      setState(() { isBusy = false; });
+      setState(() {
+        isBusy = false;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (controller == null || !controller!.value.isInitialized) return Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (controller == null || !controller!.value.isInitialized)
+      return Scaffold(body: Center(child: CircularProgressIndicator()));
 
     // Hitung skala agar full screen
     var camera = controller!.value;
@@ -224,7 +269,7 @@ class _PredictionScreenState extends State<PredictionScreen> {
             icon: Icon(Icons.cameraswitch),
             onPressed: switchCamera,
             tooltip: "Ganti Kamera",
-          )
+          ),
         ],
       ),
       body: Stack(
@@ -245,20 +290,33 @@ class _PredictionScreenState extends State<PredictionScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(resultText, textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: resultColor)),
+                  Text(
+                    resultText,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: resultColor,
+                    ),
+                  ),
                   SizedBox(height: 10),
-                  isBusy 
-                    ? CircularProgressIndicator()
-                    : ElevatedButton.icon(
-                        onPressed: captureAndPredict,
-                        icon: Icon(Icons.center_focus_strong),
-                        label: Text("SCAN WAJAH"),
-                        style: ElevatedButton.styleFrom(padding: EdgeInsets.symmetric(horizontal: 40, vertical: 15)),
-                      )
+                  isBusy
+                      ? CircularProgressIndicator()
+                      : ElevatedButton.icon(
+                          onPressed: captureAndPredict,
+                          icon: Icon(Icons.center_focus_strong),
+                          label: Text("SCAN WAJAH"),
+                          style: ElevatedButton.styleFrom(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 40,
+                              vertical: 15,
+                            ),
+                          ),
+                        ),
                 ],
               ),
             ),
-          )
+          ),
         ],
       ),
     );
@@ -278,25 +336,27 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   bool isRecording = false;
   List<XFile> capturedImages = [];
   double progress = 0.0;
-  
+
   final nameController = TextEditingController();
   String genderVal = 'Male';
   String status = "Siap.";
-  
+
   bool isAddNew = true;
   List<String> existingNames = [];
-  String? selectedName; 
+  String? selectedName;
   bool isLoadingNames = true;
 
   // SWITCH CAMERA STATE
-  int selectedCameraIndex = 1; 
+  int selectedCameraIndex = 1;
 
   @override
   void initState() {
     super.initState();
     // Default kamera depan jika ada
     if (cameras != null && cameras!.isNotEmpty) {
-      int frontIndex = cameras!.indexWhere((c) => c.lensDirection == CameraLensDirection.front);
+      int frontIndex = cameras!.indexWhere(
+        (c) => c.lensDirection == CameraLensDirection.front,
+      );
       selectedCameraIndex = frontIndex != -1 ? frontIndex : 0;
       initCamera();
     }
@@ -307,7 +367,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     if (cameras == null || cameras!.isEmpty) return;
     if (controller != null) await controller!.dispose();
 
-    controller = CameraController(cameras![selectedCameraIndex], ResolutionPreset.medium);
+    controller = CameraController(
+      cameras![selectedCameraIndex],
+      ResolutionPreset.medium,
+    );
     try {
       await controller!.initialize();
       if (mounted) setState(() {});
@@ -319,8 +382,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   void switchCamera() {
     if (cameras == null || cameras!.length < 2) return;
     // Jangan ganti kamera kalau lagi merekam!
-    if (isRecording) return; 
-    
+    if (isRecording) return;
+
     setState(() {
       selectedCameraIndex = (selectedCameraIndex + 1) % cameras!.length;
     });
@@ -352,11 +415,18 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   Future<void> startBurstCapture() async {
     String finalName = isAddNew ? nameController.text : selectedName!;
     if (finalName.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Nama tidak boleh kosong!")));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Nama tidak boleh kosong!")));
       return;
     }
 
-    setState(() { isRecording = true; capturedImages.clear(); progress = 0; status = "Mulai merekam... Gerakkan kepala!"; });
+    setState(() {
+      isRecording = true;
+      capturedImages.clear();
+      progress = 0;
+      status = "Mulai merekam... Gerakkan kepala!";
+    });
 
     int total = 20;
     for (int i = 0; i < total; i++) {
@@ -364,21 +434,28 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       try {
         XFile file = await controller!.takePicture();
         capturedImages.add(file);
-        setState(() { 
-          progress = (i + 1) / total; 
-          status = "Ambil foto ${i+1}/$total. Gerak dikit...";
+        setState(() {
+          progress = (i + 1) / total;
+          status = "Ambil foto ${i + 1}/$total. Gerak dikit...";
         });
         await Future.delayed(Duration(milliseconds: 300));
-      } catch (e) { print(e); }
+      } catch (e) {
+        print(e);
+      }
     }
 
-    setState(() { status = "Mengirim ke server..."; });
+    setState(() {
+      status = "Mengirim ke server...";
+    });
     await sendToColab(finalName);
   }
 
   Future<void> sendToColab(String name) async {
     try {
-      var request = http.MultipartRequest('POST', Uri.parse("$API_URL/register"));
+      var request = http.MultipartRequest(
+        'POST',
+        Uri.parse("$API_URL/register"),
+      );
       request.fields['name'] = name;
       request.fields['gender'] = genderVal;
 
@@ -399,21 +476,36 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         }
       });
     } catch (e) {
-      setState(() { isRecording = false; status = "Error: $e"; });
+      setState(() {
+        isRecording = false;
+        status = "Error: $e";
+      });
     }
   }
 
   void _showSuccessDialog(String name) {
-    showDialog(context: context, builder: (_) => AlertDialog(
-      title: Text("Sukses!"),
-      content: Text("Data wajah untuk '$name' berhasil ditambahkan."),
-      actions: [TextButton(onPressed: () {Navigator.pop(context); Navigator.pop(context);}, child: Text("OK"))],
-    ));
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text("Sukses!"),
+        content: Text("Data wajah untuk '$name' berhasil ditambahkan."),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              Navigator.pop(context);
+            },
+            child: Text("OK"),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (controller == null || !controller!.value.isInitialized) return Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (controller == null || !controller!.value.isInitialized)
+      return Scaffold(body: Center(child: CircularProgressIndicator()));
 
     var camera = controller!.value;
     final size = MediaQuery.of(context).size;
@@ -427,9 +519,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           // TOMBOL SWITCH DI HALAMAN REGISTER JUGA
           IconButton(
             icon: Icon(Icons.cameraswitch),
-            onPressed: isRecording ? null : switchCamera, // Disable pas lagi rekam
+            onPressed: isRecording
+                ? null
+                : switchCamera, // Disable pas lagi rekam
             tooltip: "Ganti Kamera",
-          )
+          ),
         ],
       ),
       body: Column(
@@ -441,8 +535,19 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   scale: scale,
                   child: Center(child: CameraPreview(controller!)),
                 ),
-                if (isRecording) 
-                  Center(child: Text(status, textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold, backgroundColor: Colors.black54))),
+                if (isRecording)
+                  Center(
+                    child: Text(
+                      status,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        backgroundColor: Colors.black54,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -461,57 +566,97 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       Expanded(
                         child: RadioListTile<bool>(
                           title: Text("Orang Baru"),
-                          value: true, groupValue: isAddNew,
-                          onChanged: (val) => setState(() => isAddNew = val!), dense: true, contentPadding: EdgeInsets.zero,
+                          value: true,
+                          groupValue: isAddNew,
+                          onChanged: (val) => setState(() => isAddNew = val!),
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
                         ),
                       ),
                       Expanded(
                         child: RadioListTile<bool>(
                           title: Text("Data Lama"),
-                          value: false, groupValue: isAddNew,
+                          value: false,
+                          groupValue: isAddNew,
                           onChanged: (val) {
                             if (existingNames.isEmpty) {
-                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Belum ada data lama!")));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text("Belum ada data lama!")),
+                              );
                             } else {
                               setState(() => isAddNew = val!);
                             }
-                          }, dense: true, contentPadding: EdgeInsets.zero,
+                          },
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
                         ),
                       ),
                     ],
                   ),
                   if (isAddNew)
-                    TextField(controller: nameController, decoration: InputDecoration(labelText: "Nama Baru", border: OutlineInputBorder()), enabled: !isRecording)
+                    TextField(
+                      controller: nameController,
+                      decoration: InputDecoration(
+                        labelText: "Nama Baru",
+                        border: OutlineInputBorder(),
+                      ),
+                      enabled: !isRecording,
+                    )
                   else
-                    isLoadingNames 
-                      ? Center(child: CircularProgressIndicator())
-                      : DropdownButtonFormField<String>(
-                          value: selectedName,
-                          items: existingNames.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
-                          onChanged: isRecording ? null : (v) => setState(() => selectedName = v!),
-                          decoration: InputDecoration(labelText: "Pilih Nama", border: OutlineInputBorder()),
-                        ),
+                    isLoadingNames
+                        ? Center(child: CircularProgressIndicator())
+                        : DropdownButtonFormField<String>(
+                            value: selectedName,
+                            items: existingNames
+                                .map(
+                                  (e) => DropdownMenuItem(
+                                    value: e,
+                                    child: Text(e),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: isRecording
+                                ? null
+                                : (v) => setState(() => selectedName = v!),
+                            decoration: InputDecoration(
+                              labelText: "Pilih Nama",
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
                   SizedBox(height: 10),
                   DropdownButtonFormField(
                     value: genderVal,
-                    items: ['Male', 'Female'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
-                    onChanged: isRecording ? null : (v) => setState(() => genderVal = v.toString()),
-                    decoration: InputDecoration(labelText: "Gender", border: OutlineInputBorder())
+                    items: ['Male', 'Female']
+                        .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                        .toList(),
+                    onChanged: isRecording
+                        ? null
+                        : (v) => setState(() => genderVal = v.toString()),
+                    decoration: InputDecoration(
+                      labelText: "Gender",
+                      border: OutlineInputBorder(),
+                    ),
                   ),
                   SizedBox(height: 15),
                   SizedBox(
-                    width: double.infinity, height: 50,
+                    width: double.infinity,
+                    height: 50,
                     child: ElevatedButton.icon(
                       icon: Icon(Icons.camera),
                       onPressed: isRecording ? null : startBurstCapture,
                       label: Text(isRecording ? "MEREKAM..." : "MULAI REKAM"),
-                      style: ElevatedButton.styleFrom(backgroundColor: isRecording ? Colors.grey : Colors.blue, foregroundColor: Colors.white),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isRecording
+                            ? Colors.grey
+                            : Colors.blue,
+                        foregroundColor: Colors.white,
+                      ),
                     ),
-                  )
+                  ),
                 ],
               ),
             ),
-          )
+          ),
         ],
       ),
     );
